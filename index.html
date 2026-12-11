@@ -3,6 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- 強制瀏覽器不快取此頁面 (Anti-Cache Meta Tags) -->
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    
     <title>多功能標準與利率反推計算機</title>
     <!-- 引入 Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -131,17 +136,17 @@
                     <span>輸入「貸款本金」、「年利率」與「月期數」，計算每月應繳金額與總利息。</span>
                 </div>
 
-                <!-- 輸入表單區 -->
-                <div class="space-y-4">
+                <!-- 輸入表單區 (禁用瀏覽器自動完成與表單狀態快取) -->
+                <form id="finance-form" autocomplete="off" onsubmit="event.preventDefault(); calculateFinance();" class="space-y-4">
                     <!-- 欄位 1: 本金 (在模式 1 和 3 顯示) -->
                     <div id="field-principal" class="transition-all">
                         <div class="flex justify-between items-center mb-1.5">
                             <label class="text-sm font-medium text-slate-300">貸款本金 / 總金額 (萬元)</label>
-                            <button onclick="pasteFromCalc('input-principal')" class="text-xs text-indigo-400 hover:text-indigo-300 transition">從左側計算機帶入</button>
+                            <button type="button" onclick="pasteFromCalc('input-principal')" class="text-xs text-indigo-400 hover:text-indigo-300 transition">從左側計算機帶入</button>
                         </div>
                         <div class="relative">
                             <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">$</span>
-                            <input type="number" id="input-principal" placeholder="例如：100" value="100" min="0.0001" step="any"
+                            <input type="number" id="input-principal" autocomplete="off" placeholder="例如：100" value="100" min="0.0001" step="any"
                                 class="w-full bg-slate-900/90 border border-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 rounded-xl py-3 pl-9 pr-10 text-white font-mono text-base outline-none transition">
                             <span class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm">萬</span>
                         </div>
@@ -151,11 +156,11 @@
                     <div id="field-monthly" class="hidden transition-all">
                         <div class="flex justify-between items-center mb-1.5">
                             <label class="text-sm font-medium text-slate-300">預計每月還款金額 (萬元)</label>
-                            <button onclick="pasteFromCalc('input-monthly')" class="text-xs text-indigo-400 hover:text-indigo-300 transition">從左側計算機帶入</button>
+                            <button type="button" onclick="pasteFromCalc('input-monthly')" class="text-xs text-indigo-400 hover:text-indigo-300 transition">從左側計算機帶入</button>
                         </div>
                         <div class="relative">
                             <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">$</span>
-                            <input type="number" id="input-monthly" placeholder="例如：1.5" value="1.5" min="0.0001" step="any"
+                            <input type="number" id="input-monthly" autocomplete="off" placeholder="例如：1.5" value="1.5" min="0.0001" step="any"
                                 class="w-full bg-slate-900/90 border border-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 rounded-xl py-3 pl-9 pr-10 text-white font-mono text-base outline-none transition">
                             <span class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm">萬</span>
                         </div>
@@ -165,39 +170,13 @@
                     <div id="field-interest" class="hidden transition-all">
                         <div class="flex justify-between items-center mb-1.5">
                             <label class="text-sm font-medium text-slate-300">總共支付利息 (萬元)</label>
-                            <button onclick="pasteFromCalc('input-interest')" class="text-xs text-indigo-400 hover:text-indigo-300 transition">從左側計算機帶入</button>
+                            <button type="button" onclick="pasteFromCalc('input-interest')" class="text-xs text-indigo-400 hover:text-indigo-300 transition">從左側計算機帶入</button>
                         </div>
                         <div class="relative">
                             <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">$</span>
-                            <input type="number" id="input-interest" placeholder="例如：6.5" value="6.5" min="0" step="any"
+                            <input type="number" id="input-interest" autocomplete="off" placeholder="例如：6.5" value="6.5" min="0" step="any"
                                 class="w-full bg-slate-900/90 border border-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 rounded-xl py-3 pl-9 pr-10 text-white font-mono text-base outline-none transition">
                             <span class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm">萬</span>
-                        </div>
-                    </div>
-
-                    <!-- 欄位 2: 每月還款金額 (僅在模式 2 顯示) -->
-                    <div id="field-monthly" class="hidden transition-all">
-                        <div class="flex justify-between items-center mb-1.5">
-                            <label class="text-sm font-medium text-slate-300">預計每月還款金額 (元)</label>
-                            <button onclick="pasteFromCalc('input-monthly')" class="text-xs text-indigo-400 hover:text-indigo-300 transition">從左側計算機帶入</button>
-                        </div>
-                        <div class="relative">
-                            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">$</span>
-                            <input type="number" id="input-monthly" placeholder="例如：15000" value="15000" min="1" step="any"
-                                class="w-full bg-slate-900/90 border border-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 rounded-xl py-3 pl-9 pr-4 text-white font-mono text-base outline-none transition">
-                        </div>
-                    </div>
-
-                    <!-- 欄位 3: 總共利息 (僅在模式 3 顯示) -->
-                    <div id="field-interest" class="hidden transition-all">
-                        <div class="flex justify-between items-center mb-1.5">
-                            <label class="text-sm font-medium text-slate-300">總共支付利息 (元)</label>
-                            <button onclick="pasteFromCalc('input-interest')" class="text-xs text-indigo-400 hover:text-indigo-300 transition">從左側計算機帶入</button>
-                        </div>
-                        <div class="relative">
-                            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">$</span>
-                            <input type="number" id="input-interest" placeholder="例如：65000" value="65000" min="0" step="any"
-                                class="w-full bg-slate-900/90 border border-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 rounded-xl py-3 pl-9 pr-4 text-white font-mono text-base outline-none transition">
                         </div>
                     </div>
 
@@ -207,7 +186,7 @@
                         <div id="field-rate">
                             <label class="block text-sm font-medium text-slate-300 mb-1.5">年利率 (%)</label>
                             <div class="relative">
-                                <input type="number" id="input-rate" placeholder="例如：2.5" value="2.5" min="0" max="100" step="0.01"
+                                <input type="number" id="input-rate" autocomplete="off" placeholder="例如：2.5" value="2.5" min="0" max="100" step="0.01"
                                     class="w-full bg-slate-900/90 border border-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 rounded-xl py-3 pl-4 pr-9 text-white font-mono text-base outline-none transition">
                                 <span class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">%</span>
                             </div>
@@ -220,7 +199,7 @@
                                 <span id="year-hint" class="text-xs text-slate-400">約 5.0 年</span>
                             </div>
                             <div class="relative">
-                                <input type="number" id="input-months" placeholder="例如：60" value="60" min="1" max="600" step="1"
+                                <input type="number" id="input-months" autocomplete="off" placeholder="例如：60" value="60" min="1" max="600" step="1"
                                     oninput="updateYearHint()"
                                     class="w-full bg-slate-900/90 border border-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 rounded-xl py-3 pl-4 pr-10 text-white font-mono text-base outline-none transition">
                                 <span class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm">期</span>
@@ -238,19 +217,19 @@
                         <button type="button" onclick="setMonths(84)" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-700 transition">84期 (7年)</button>
                         <button type="button" onclick="setMonths(240)" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-700 transition">240期 (20年)</button>
                     </div>
-                </div>
 
-                <!-- 執行計算按鈕 -->
-                <button onclick="calculateFinance()" class="w-full mt-6 py-3.5 px-6 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white font-bold text-base shadow-lg shadow-indigo-600/30 transition transform active:scale-[0.99]">
-                    立即開始推算
-                </button>
+                    <!-- 執行計算按鈕 -->
+                    <button type="submit" class="w-full mt-6 py-3.5 px-6 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white font-bold text-base shadow-lg shadow-indigo-600/30 transition transform active:scale-[0.99]">
+                        立即開始推算
+                    </button>
+                </form>
             </div>
 
             <!-- 試算結果展示卡片 -->
             <div class="mt-6 bg-slate-950/80 border border-slate-800 rounded-2xl p-4 sm:p-5">
                 <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-3 gap-2">
                     <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">推算結果摘要</span>
-                    <button onclick="sendResultToCalc()" class="text-xs text-emerald-400 hover:text-emerald-300 flex items-center gap-1 transition shrink-0">
+                    <button type="button" onclick="sendResultToCalc()" class="text-xs text-emerald-400 hover:text-emerald-300 flex items-center gap-1 transition shrink-0">
                         <span>傳送主結果至計算機</span>
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
                     </button>
@@ -290,6 +269,34 @@
     </div>
 
     <script>
+        // ==========================================
+        // 防瀏覽器快取與 BFCache (往返快取) 機制
+        // ==========================================
+        // 1. 防止瀏覽器透過上一頁/下一頁 (bfcache) 還原舊狀態
+        window.addEventListener('pageshow', function (event) {
+            if (event.persisted) {
+                // 若頁面是從快取恢復的，強制重置表單與狀態，或重新整理
+                resetToFreshState();
+            }
+        });
+
+        // 2. 清除可能殘留的瀏覽器表單快取數值，還原為預設值
+        function resetToFreshState() {
+            const form = document.getElementById('finance-form');
+            if (form) form.reset();
+            
+            document.getElementById('input-principal').value = '100';
+            document.getElementById('input-monthly').value = '1.5';
+            document.getElementById('input-interest').value = '6.5';
+            document.getElementById('input-rate').value = '2.5';
+            document.getElementById('input-months').value = '60';
+            
+            clearAll();
+            switchMode('monthly');
+            updateYearHint();
+            calculateFinance();
+        }
+
         // ==========================================
         // 全域變數與狀態管理
         // ==========================================
@@ -727,10 +734,9 @@
             }
         }
 
-        // 頁面載入後初始化預設計算結果
+        // 頁面載入後強制重置狀態並初始化預設計算結果
         window.onload = function () {
-            updateYearHint();
-            calculateFinance();
+            resetToFreshState();
         };
     </script>
 </body>

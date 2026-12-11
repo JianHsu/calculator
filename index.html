@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多功能標準與利率反推計算機</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts: Inter 與 Noto Sans TC -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            min-height: 100vh;
+        }
+        /* 自定義滾動條樣式 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(30, 41, 59, 0.5);
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(100, 116, 139, 0.5);
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.8);
+        }
+        /* 隱藏數字輸入框預設上下箭頭 */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="text-slate-100 flex items-center justify-center p-3 sm:p-6">
+
+    <!-- 主容器 -->
+    <div class="w-full max-w-5xl bg-slate-800/80 backdrop-blur-xl border border-slate-700/60 rounded-3xl shadow-2xl overflow-hidden flex flex-col lg:flex-row">
+        
+        <!-- 左側：標準計算機模組 -->
+        <div class="w-full lg:w-5/12 p-5 sm:p-7 bg-slate-900/60 border-b lg:border-b-0 lg:border-r border-slate-700/60 flex flex-col justify-between">
+            <div>
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center gap-2">
+                        <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
+                        <h2 class="text-lg font-bold tracking-wide text-slate-200">標準計算機</h2>
+                    </div>
+                    <button onclick="copyCalcResult()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1.5 rounded-lg border border-slate-700 transition flex items-center gap-1" title="複製結果">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                        複製
+                    </button>
+                </div>
+
+                <!-- 計算機顯示螢幕 -->
+                <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 mb-5 text-right shadow-inner">
+                    <div id="calc-history" class="text-slate-400 text-sm h-6 overflow-x-auto whitespace-nowrap font-mono"></div>
+                    <div id="calc-display" class="text-3xl sm:text-4xl font-bold text-white tracking-tight overflow-x-auto whitespace-nowrap font-mono mt-1">0</div>
+                </div>
+            </div>
+
+            <!-- 計算機按鍵區 -->
+            <div class="grid grid-cols-4 gap-2.5 sm:gap-3 select-none">
+                <!-- 第一排 -->
+                <button onclick="clearAll()" class="p-3.5 sm:p-4 rounded-2xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-400 font-semibold text-lg transition active:scale-95">AC</button>
+                <button onclick="backspace()" class="p-3.5 sm:p-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-lg transition active:scale-95">⌫</button>
+                <button onclick="appendOperator('%')" class="p-3.5 sm:p-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-amber-400 font-semibold text-lg transition active:scale-95">%</button>
+                <button onclick="appendOperator('/')" class="p-3.5 sm:p-4 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-400 font-bold text-xl transition active:scale-95">÷</button>
+
+                <!-- 第二排 -->
+                <button onclick="appendNumber('7')" class="p-3.5 sm:p-4 rounded-2xl bg-slate-800/80 hover:bg-slate-700 text-white font-semibold text-xl transition active:scale-95">7</button>
+                <button onclick="appendNumber('8')" class="p-3.5 sm:p-4 rounded-2xl bg-slate-800/80 hover:bg-slate-700 text-white font-semibold text-xl transition active:scale-95">8</button>
+                <button onclick="appendNumber('9')" class="p-3.5 sm:p-4 rounded-2xl bg-slate-800/80 hover:bg-slate-700 text-white font-semibold text-xl transition active:scale-95">9</button>
+                <button onclick="appendOperator('*')" class="p-3.5 sm:p-4 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-400 font-bold text-xl transition active:scale-95">×</button>
+
+                <!-- 第三排 -->
+                <button onclick="appendNumber('4')" class="p-3.5 sm:p-4 rounded-2xl bg-slate-800/80 hover:bg-slate-700 text-white font-semibold text-xl transition active:scale-95">4</button>
+                <button onclick="appendNumber('5')" class="p-3.5 sm:p-4 rounded-2xl bg-slate-800/80 hover:bg-slate-700 text-white font-semibold text-xl transition active:scale-95">5</button>
+                <button onclick="appendNumber('6')" class="p-3.5 sm:p-4 rounded-2xl bg-slate-800/80 hover:bg-slate-700 text-white font-semibold text-xl transition active:scale-95">6</button>
+                <button onclick="appendOperator('-')" class="p-3.5 sm:p-4 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-400 font-bold text-xl transition active:scale-95">−</button>
+
+                <!-- 第四排 -->
+                <button onclick="appendNumber('1')" class="p-3.5 sm:p-4 rounded-2xl bg-slate-800/80 hover:bg-slate-700 text-white font-semibold text-xl transition active:scale-95">1</button>
+                <button onclick="appendNumber('2')" class="p-3.5 sm:p-4 rounded-2xl bg-slate-800/80 hover:bg-slate-700 text-white font-semibold text-xl transition active:scale-95">2</button>
+                <button onclick="appendNumber('3')" class="p-3.5 sm:p-4 rounded-2xl bg-slate-800/80 hover:bg-slate-700 text-white font-semibold text-xl transition active:scale-95">3</button>
+                <button onclick="appendOperator('+')" class="p-3.5 sm:p-4 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-400 font-bold text-xl transition active:scale-95">+</button>
+
+                <!-- 第五排 -->
+                <button onclick="appendNumber('00')" class="p-3.5 sm:p-4 rounded-2xl bg-slate-800/80 hover:bg-slate-700 text-white font-semibold text-lg transition active:scale-95">00</button>
+                <button onclick="appendNumber('0')" class="p-3.5 sm:p-4 rounded-2xl bg-slate-800/80 hover:bg-slate-700 text-white font-semibold text-xl transition active:scale-95">0</button>
+                <button onclick="appendDecimal()" class="p-3.5 sm:p-4 rounded-2xl bg-slate-800/80 hover:bg-slate-700 text-white font-semibold text-xl transition active:scale-95">.</button>
+                <button onclick="calculateResult()" class="p-3.5 sm:p-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xl shadow-lg shadow-emerald-500/20 transition active:scale-95">=</button>
+            </div>
+        </div>
+
+        <!-- 右側：利率與貸款多向推算模組 -->
+        <div class="w-full lg:w-7/12 p-5 sm:p-7 flex flex-col justify-between">
+            <div>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+                    <div class="flex items-center gap-2">
+                        <span class="w-3 h-3 rounded-full bg-indigo-400"></span>
+                        <h2 class="text-lg font-bold tracking-wide text-slate-200">智慧利率與貸款推算器</h2>
+                    </div>
+                    <span class="text-xs text-slate-400 bg-slate-900/70 px-3 py-1 rounded-full border border-slate-700/60">本息平均攤還法</span>
+                </div>
+
+                <!-- 模式切換分頁 (Tabs) -->
+                <div class="grid grid-cols-3 gap-1.5 bg-slate-950/70 p-1.5 rounded-2xl border border-slate-700/60 mb-6">
+                    <button id="tab-monthly" onclick="switchMode('monthly')" class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-indigo-600 text-white shadow">
+                        算每月還款
+                    </button>
+                    <button id="tab-principal" onclick="switchMode('principal')" class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-white">
+                        推算總金額
+                    </button>
+                    <button id="tab-rate" onclick="switchMode('rate')" class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-white">
+                        總利息推利率
+                    </button>
+                </div>
+
+                <!-- 動態說明提示 -->
+                <div id="mode-desc" class="text-xs sm:text-sm text-indigo-300 bg-indigo-950/40 border border-indigo-500/30 rounded-xl p-3 mb-5 flex items-center gap-2">
+                    <svg class="w-4 h-4 shrink-0 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <span>輸入「貸款本金」、「年利率」與「月期數」，計算每月應繳金額與總利息。</span>
+                </div>
+
+                <!-- 輸入表單區 -->
+                <div class="space-y-4">
+                    <!-- 欄位 1: 本金 (在模式 1 和 3 顯示) -->
+                    <div id="field-principal" class="transition-all">
+                        <div class="flex justify-between items-center mb-1.5">
+                            <label class="text-sm font-medium text-slate-300">貸款本金 / 總金額 (萬元)</label>
+                            <button onclick="pasteFromCalc('input-principal')" class="text-xs text-indigo-400 hover:text-indigo-300 transition">從左側計算機帶入</button>
+                        </div>
+                        <div class="relative">
+                            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">$</span>
+                            <input type="number" id="input-principal" placeholder="例如：100" value="100" min="0.0001" step="any"
+                                class="w-full bg-slate-900/90 border border-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 rounded-xl py-3 pl-9 pr-10 text-white font-mono text-base outline-none transition">
+                            <span class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm">萬</span>
+                        </div>
+                    </div>
+
+                    <!-- 欄位 2: 每月還款金額 (僅在模式 2 顯示) -->
+                    <div id="field-monthly" class="hidden transition-all">
+                        <div class="flex justify-between items-center mb-1.5">
+                            <label class="text-sm font-medium text-slate-300">預計每月還款金額 (萬元)</label>
+                            <button onclick="pasteFromCalc('input-monthly')" class="text-xs text-indigo-400 hover:text-indigo-300 transition">從左側計算機帶入</button>
+                        </div>
+                        <div class="relative">
+                            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">$</span>
+                            <input type="number" id="input-monthly" placeholder="例如：1.5" value="1.5" min="0.0001" step="any"
+                                class="w-full bg-slate-900/90 border border-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 rounded-xl py-3 pl-9 pr-10 text-white font-mono text-base outline-none transition">
+                            <span class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm">萬</span>
+                        </div>
+                    </div>
+
+                    <!-- 欄位 3: 總共利息 (僅在模式 3 顯示) -->
+                    <div id="field-interest" class="hidden transition-all">
+                        <div class="flex justify-between items-center mb-1.5">
+                            <label class="text-sm font-medium text-slate-300">總共支付利息 (萬元)</label>
+                            <button onclick="pasteFromCalc('input-interest')" class="text-xs text-indigo-400 hover:text-indigo-300 transition">從左側計算機帶入</button>
+                        </div>
+                        <div class="relative">
+                            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">$</span>
+                            <input type="number" id="input-interest" placeholder="例如：6.5" value="6.5" min="0" step="any"
+                                class="w-full bg-slate-900/90 border border-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 rounded-xl py-3 pl-9 pr-10 text-white font-mono text-base outline-none transition">
+                            <span class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm">萬</span>
+                        </div>
+                    </div>
+
+                    <!-- 欄位 2: 每月還款金額 (僅在模式 2 顯示) -->
+                    <div id="field-monthly" class="hidden transition-all">
+                        <div class="flex justify-between items-center mb-1.5">
+                            <label class="text-sm font-medium text-slate-300">預計每月還款金額 (元)</label>
+                            <button onclick="pasteFromCalc('input-monthly')" class="text-xs text-indigo-400 hover:text-indigo-300 transition">從左側計算機帶入</button>
+                        </div>
+                        <div class="relative">
+                            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">$</span>
+                            <input type="number" id="input-monthly" placeholder="例如：15000" value="15000" min="1" step="any"
+                                class="w-full bg-slate-900/90 border border-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 rounded-xl py-3 pl-9 pr-4 text-white font-mono text-base outline-none transition">
+                        </div>
+                    </div>
+
+                    <!-- 欄位 3: 總共利息 (僅在模式 3 顯示) -->
+                    <div id="field-interest" class="hidden transition-all">
+                        <div class="flex justify-between items-center mb-1.5">
+                            <label class="text-sm font-medium text-slate-300">總共支付利息 (元)</label>
+                            <button onclick="pasteFromCalc('input-interest')" class="text-xs text-indigo-400 hover:text-indigo-300 transition">從左側計算機帶入</button>
+                        </div>
+                        <div class="relative">
+                            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">$</span>
+                            <input type="number" id="input-interest" placeholder="例如：65000" value="65000" min="0" step="any"
+                                class="w-full bg-slate-900/90 border border-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 rounded-xl py-3 pl-9 pr-4 text-white font-mono text-base outline-none transition">
+                        </div>
+                    </div>
+
+                    <!-- 並排欄位：年利率 與 月期數 -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- 欄位 4: 年利率 (在模式 1 和 2 顯示) -->
+                        <div id="field-rate">
+                            <label class="block text-sm font-medium text-slate-300 mb-1.5">年利率 (%)</label>
+                            <div class="relative">
+                                <input type="number" id="input-rate" placeholder="例如：2.5" value="2.5" min="0" max="100" step="0.01"
+                                    class="w-full bg-slate-900/90 border border-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 rounded-xl py-3 pl-4 pr-9 text-white font-mono text-base outline-none transition">
+                                <span class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">%</span>
+                            </div>
+                        </div>
+
+                        <!-- 欄位 5: 月期數 (所有模式皆顯示) -->
+                        <div id="field-months" class="sm:col-span-1">
+                            <div class="flex justify-between items-center mb-1.5">
+                                <label class="text-sm font-medium text-slate-300">總月期數 (月)</label>
+                                <span id="year-hint" class="text-xs text-slate-400">約 5.0 年</span>
+                            </div>
+                            <div class="relative">
+                                <input type="number" id="input-months" placeholder="例如：60" value="60" min="1" max="600" step="1"
+                                    oninput="updateYearHint()"
+                                    class="w-full bg-slate-900/90 border border-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 rounded-xl py-3 pl-4 pr-10 text-white font-mono text-base outline-none transition">
+                                <span class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm">期</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 快速期數選擇按鈕 -->
+                    <div class="flex flex-wrap gap-2 pt-1">
+                        <span class="text-xs text-slate-400 self-center mr-1">常用期數：</span>
+                        <button type="button" onclick="setMonths(12)" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-700 transition">12期 (1年)</button>
+                        <button type="button" onclick="setMonths(24)" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-700 transition">24期 (2年)</button>
+                        <button type="button" onclick="setMonths(36)" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-700 transition">36期 (3年)</button>
+                        <button type="button" onclick="setMonths(60)" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-700 transition">60期 (5年)</button>
+                        <button type="button" onclick="setMonths(84)" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-700 transition">84期 (7年)</button>
+                        <button type="button" onclick="setMonths(240)" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-700 transition">240期 (20年)</button>
+                    </div>
+                </div>
+
+                <!-- 執行計算按鈕 -->
+                <button onclick="calculateFinance()" class="w-full mt-6 py-3.5 px-6 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white font-bold text-base shadow-lg shadow-indigo-600/30 transition transform active:scale-[0.99]">
+                    立即開始推算
+                </button>
+            </div>
+
+            <!-- 試算結果展示卡片 -->
+            <div class="mt-6 bg-slate-950/80 border border-slate-800 rounded-2xl p-4 sm:p-5">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-3 gap-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">推算結果摘要</span>
+                    <button onclick="sendResultToCalc()" class="text-xs text-emerald-400 hover:text-emerald-300 flex items-center gap-1 transition shrink-0">
+                        <span>傳送主結果至計算機</span>
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                    </button>
+                </div>
+
+                <!-- 主要高亮結果 -->
+                <div class="flex flex-col sm:flex-row sm:items-baseline justify-between mb-4">
+                    <span id="res-primary-label" class="text-sm text-slate-300">每月應還款金額</span>
+                    <span id="res-primary-value" class="text-2xl sm:text-3xl font-bold text-emerald-400 font-mono mt-1 sm:mt-0 break-all">1.77 萬</span>
+                </div>
+
+                <!-- 次要詳細數據網格 (手機版單欄水平對齊防跑版，平板以上三欄卡片) -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-3 border-t border-slate-800/80">
+                    <div class="bg-slate-900/60 px-3.5 py-2.5 rounded-xl flex sm:block items-center justify-between">
+                        <div id="res-sub1-label" class="text-xs text-slate-400">貸款本金</div>
+                        <div id="res-sub1-value" class="text-sm sm:text-base font-semibold text-slate-200 font-mono sm:mt-0.5 break-all">100 萬</div>
+                    </div>
+                    <div class="bg-slate-900/60 px-3.5 py-2.5 rounded-xl flex sm:block items-center justify-between">
+                        <div id="res-sub2-label" class="text-xs text-slate-400">總支付利息</div>
+                        <div id="res-sub2-value" class="text-sm sm:text-base font-semibold text-amber-400 font-mono sm:mt-0.5 break-all">6.48 萬</div>
+                    </div>
+                    <div class="bg-slate-900/60 px-3.5 py-2.5 rounded-xl flex sm:block items-center justify-between">
+                        <div id="res-sub3-label" class="text-xs text-slate-400">本利和總計</div>
+                        <div id="res-sub3-value" class="text-sm sm:text-base font-semibold text-indigo-300 font-mono sm:mt-0.5 break-all">106.48 萬</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 自定義 Toast 訊息通知框 (取代 alert) -->
+    <div id="toast-box" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div id="toast-content" class="bg-slate-800 border border-slate-600 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-sm font-medium">
+            <span id="toast-icon" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+            <span id="toast-message">訊息提示</span>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 全域變數與狀態管理
+        // ==========================================
+        let calcCurrent = '0';
+        let calcPrevious = '';
+        let calcOperator = null;
+        let shouldResetScreen = false;
+
+        let currentFinanceMode = 'monthly'; // 'monthly' | 'principal' | 'rate'
+        let lastPrimaryNumericResult = 1.7747; // 儲存最新推算出的主要數值供傳送至計算機
+
+        // ==========================================
+        // 自定義提示框功能 (取代原生 alert)
+        // ==========================================
+        let toastTimeout;
+        function showToast(message, type = 'info') {
+            const toastBox = document.getElementById('toast-box');
+            const toastMsg = document.getElementById('toast-message');
+            const toastIcon = document.getElementById('toast-icon');
+
+            toastMsg.textContent = message;
+            if (type === 'error') {
+                toastIcon.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
+            } else if (type === 'success') {
+                toastIcon.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+            } else {
+                toastIcon.className = 'w-2.5 h-2.5 rounded-full bg-indigo-400';
+            }
+
+            toastBox.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toastBox.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // ==========================================
+        // 標準計算機邏輯
+        // ==========================================
+        const displayEl = document.getElementById('calc-display');
+        const historyEl = document.getElementById('calc-history');
+
+        function updateCalcDisplay() {
+            // 格式化數字顯示千分位，但保留正在輸入的小數點
+            if (calcCurrent === 'Error') {
+                displayEl.textContent = '錯誤';
+                return;
+            }
+            const parts = calcCurrent.split('.');
+            parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+            displayEl.textContent = parts.join('.');
+        }
+
+        function appendNumber(num) {
+            if (calcCurrent === 'Error') calcCurrent = '0';
+            if (shouldResetScreen) {
+                calcCurrent = num === '00' ? '0' : num;
+                shouldResetScreen = false;
+            } else {
+                if (calcCurrent === '0') {
+                    calcCurrent = num === '00' ? '0' : num;
+                } else {
+                    if (calcCurrent.replace('.', '').length >= 15) return; // 限制最大位數
+                    calcCurrent += num;
+                }
+            }
+            updateCalcDisplay();
+        }
+
+        function appendDecimal() {
+            if (shouldResetScreen) {
+                calcCurrent = '0.';
+                shouldResetScreen = false;
+                updateCalcDisplay();
+                return;
+            }
+            if (!calcCurrent.includes('.')) {
+                calcCurrent += '.';
+                updateCalcDisplay();
+            }
+        }
+
+        function clearAll() {
+            calcCurrent = '0';
+            calcPrevious = '';
+            calcOperator = null;
+            shouldResetScreen = false;
+            historyEl.textContent = '';
+            updateCalcDisplay();
+        }
+
+        function backspace() {
+            if (shouldResetScreen || calcCurrent === 'Error') {
+                clearAll();
+                return;
+            }
+            if (calcCurrent.length === 1 || (calcCurrent.length === 2 && calcCurrent.startsWith('-'))) {
+                calcCurrent = '0';
+            } else {
+                calcCurrent = calcCurrent.slice(0, -1);
+            }
+            updateCalcDisplay();
+        }
+
+        function appendOperator(op) {
+            if (calcCurrent === 'Error') return;
+
+            // 處理百分比單目運算
+            if (op === '%') {
+                const val = parseFloat(calcCurrent);
+                calcCurrent = String(parseFloat((val / 100).toPrecision(12)));
+                updateCalcDisplay();
+                return;
+            }
+
+            if (calcOperator !== null && !shouldResetScreen) {
+                calculateResult();
+            }
+            calcPrevious = calcCurrent;
+            calcOperator = op;
+            const opSymbol = { '+': '+', '-': '−', '*': '×', '/': '÷' }[op];
+            historyEl.textContent = `${Number(calcPrevious).toLocaleString()} ${opSymbol}`;
+            shouldResetScreen = true;
+        }
+
+        function calculateResult() {
+            if (calcOperator === null || shouldResetScreen) return;
+            const prev = parseFloat(calcPrevious);
+            const current = parseFloat(calcCurrent);
+            let result = 0;
+
+            if (isNaN(prev) || isNaN(current)) return;
+
+            switch (calcOperator) {
+                case '+': result = prev + current; break;
+                case '-': result = prev - current; break;
+                case '*': result = prev * current; break;
+                case '/':
+                    if (current === 0) {
+                        calcCurrent = 'Error';
+                        historyEl.textContent = '無法除以零';
+                        calcOperator = null;
+                        updateCalcDisplay();
+                        return;
+                    }
+                    result = prev / current;
+                    break;
+            }
+
+            const opSymbol = { '+': '+', '-': '−', '*': '×', '/': '÷' }[calcOperator];
+            historyEl.textContent = `${Number(calcPrevious).toLocaleString()} ${opSymbol} ${Number(calcCurrent).toLocaleString()} =`;
+            // 解決浮點數精度問題
+            calcCurrent = String(parseFloat(result.toPrecision(12)));
+            calcOperator = null;
+            shouldResetScreen = true;
+            updateCalcDisplay();
+        }
+
+        // 鍵盤支援標準計算機
+        document.addEventListener('keydown', (e) => {
+            // 若焦點在右側的 input 輸入框中，不觸發左側計算機快捷鍵
+            if (document.activeElement.tagName === 'INPUT') {
+                if (e.key === 'Enter') {
+                    calculateFinance();
+                }
+                return;
+            }
+
+            if (e.key >= '0' && e.key <= '9') appendNumber(e.key);
+            if (e.key === '.') appendDecimal();
+            if (e.key === '=' || e.key === 'Enter') {
+                e.preventDefault();
+                calculateResult();
+            }
+            if (e.key === 'Backspace') backspace();
+            if (e.key === 'Escape') clearAll();
+            if (['+', '-', '*', '/', '%'].includes(e.key)) appendOperator(e.key);
+        });
+
+        // 複製計算機結果 (使用 execCommand 相容 iframe)
+        function copyCalcResult() {
+            const textToCopy = calcCurrent;
+            const tempInput = document.createElement('input');
+            tempInput.value = textToCopy;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand('copy');
+                showToast(`已複製數值：${Number(textToCopy).toLocaleString()}`, 'success');
+            } catch (err) {
+                showToast('複製失敗', 'error');
+            }
+            document.body.removeChild(tempInput);
+        }
+
+        // 雙向資料連動輔助函式
+        function pasteFromCalc(inputId) {
+            const val = parseFloat(calcCurrent);
+            if (isNaN(val) || val <= 0) {
+                showToast('計算機目前數值無效或小於等於 0', 'error');
+                return;
+            }
+            document.getElementById(inputId).value = val;
+            showToast('已從標準計算機帶入數值', 'info');
+            calculateFinance();
+        }
+
+        function sendResultToCalc() {
+            if (isNaN(lastPrimaryNumericResult)) return;
+            calcCurrent = String(parseFloat(lastPrimaryNumericResult.toFixed(4)));
+            calcPrevious = '';
+            calcOperator = null;
+            shouldResetScreen = true;
+            historyEl.textContent = '來自利率推算結果';
+            updateCalcDisplay();
+            showToast('已將推算結果傳送至標準計算機', 'success');
+        }
+
+        // ==========================================
+        // 利率與貸款多向推算邏輯
+        // ==========================================
+        function switchMode(mode) {
+            currentFinanceMode = mode;
+
+            // 更新分頁按鈕樣式
+            const modes = ['monthly', 'principal', 'rate'];
+            modes.forEach(m => {
+                const btn = document.getElementById(`tab-${m}`);
+                if (m === mode) {
+                    btn.className = 'py-2.5 px-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-indigo-600 text-white shadow';
+                } else {
+                    btn.className = 'py-2.5 px-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-white';
+                }
+            });
+
+            // 取得各輸入欄位區塊
+            const fPrincipal = document.getElementById('field-principal');
+            const fMonthly = document.getElementById('field-monthly');
+            const fInterest = document.getElementById('field-interest');
+            const fRate = document.getElementById('field-rate');
+            const fMonths = document.getElementById('field-months');
+            const modeDesc = document.getElementById('mode-desc');
+
+            // 根據模式顯示/隱藏對應欄位
+            if (mode === 'monthly') {
+                fPrincipal.classList.remove('hidden');
+                fMonthly.classList.add('hidden');
+                fInterest.classList.add('hidden');
+                fRate.classList.remove('hidden');
+                fMonths.classList.remove('sm:col-span-2');
+                fMonths.classList.add('sm:col-span-1');
+                modeDesc.querySelector('span').textContent = '輸入「貸款本金」、「年利率」與「月期數」，計算每月應繳金額與總利息。';
+            } else if (mode === 'principal') {
+                fPrincipal.classList.add('hidden');
+                fMonthly.classList.remove('hidden');
+                fInterest.classList.add('hidden');
+                fRate.classList.remove('hidden');
+                fMonths.classList.remove('sm:col-span-2');
+                fMonths.classList.add('sm:col-span-1');
+                modeDesc.querySelector('span').textContent = '輸入您能負擔的「每月還款金額」、「年利率」與「月期數」，反推可貸總金額（本金）。';
+            } else if (mode === 'rate') {
+                fPrincipal.classList.remove('hidden');
+                fMonthly.classList.add('hidden');
+                fInterest.classList.remove('hidden');
+                fRate.classList.add('hidden');
+                fMonths.classList.remove('sm:col-span-1');
+                fMonths.classList.add('sm:col-span-2');
+                modeDesc.querySelector('span').textContent = '輸入「貸款本金」、「總共支付利息」與「月期數」，反推實際的「年利率 (%)」。';
+            }
+
+            calculateFinance();
+        }
+
+        function setMonths(m) {
+            document.getElementById('input-months').value = m;
+            updateYearHint();
+            calculateFinance();
+        }
+
+        function updateYearHint() {
+            const m = parseInt(document.getElementById('input-months').value) || 0;
+            const years = (m / 12).toFixed(1);
+            document.getElementById('year-hint').textContent = `約 ${years} 年`;
+        }
+
+        function formatWan(num) {
+            // 格式化為「萬」單位，最多保留兩位小數（自動去除多餘尾數 0）
+            const formatted = Number(num.toFixed(2)).toLocaleString('zh-TW', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 2
+            });
+            return `${formatted} 萬`;
+        }
+
+        function calculateFinance() {
+            const months = parseInt(document.getElementById('input-months').value);
+            if (isNaN(months) || months <= 0) {
+                showToast('請輸入有效的月期數 (大於 0)', 'error');
+                return;
+            }
+
+            const resPrimaryLabel = document.getElementById('res-primary-label');
+            const resPrimaryValue = document.getElementById('res-primary-value');
+            const resSub1Label = document.getElementById('res-sub1-label');
+            const resSub1Value = document.getElementById('res-sub1-value');
+            const resSub2Label = document.getElementById('res-sub2-label');
+            const resSub2Value = document.getElementById('res-sub2-value');
+            const resSub3Label = document.getElementById('res-sub3-label');
+            const resSub3Value = document.getElementById('res-sub3-value');
+
+            // 模式 1：已知本金、年利率、月期數 -> 算每月還款
+            if (currentFinanceMode === 'monthly') {
+                const principal = parseFloat(document.getElementById('input-principal').value);
+                const annualRate = parseFloat(document.getElementById('input-rate').value);
+
+                if (isNaN(principal) || principal <= 0) {
+                    showToast('請輸入大於 0 的貸款本金', 'error');
+                    return;
+                }
+                if (isNaN(annualRate) || annualRate < 0) {
+                    showToast('請輸入有效的年利率 (0 以上)', 'error');
+                    return;
+                }
+
+                let monthlyPayment = 0;
+                if (annualRate === 0) {
+                    monthlyPayment = principal / months;
+                } else {
+                    const r = (annualRate / 100) / 12; // 月利率
+                    const factor = Math.pow(1 + r, months);
+                    monthlyPayment = (principal * r * factor) / (factor - 1);
+                }
+
+                const totalPayment = monthlyPayment * months;
+                const totalInterest = totalPayment - principal;
+
+                lastPrimaryNumericResult = monthlyPayment;
+                resPrimaryLabel.textContent = '每月應還款金額';
+                resPrimaryValue.textContent = formatWan(monthlyPayment);
+
+                resSub1Label.textContent = '貸款本金';
+                resSub1Value.textContent = formatWan(principal);
+                resSub2Label.textContent = '總支付利息';
+                resSub2Value.textContent = formatWan(totalInterest);
+                resSub3Label.textContent = '本利和總計';
+                resSub3Value.textContent = formatWan(totalPayment);
+            }
+
+            // 模式 2：已知每月還款、年利率、月期數 -> 反推總金額(本金)
+            else if (currentFinanceMode === 'principal') {
+                const monthlyPayment = parseFloat(document.getElementById('input-monthly').value);
+                const annualRate = parseFloat(document.getElementById('input-rate').value);
+
+                if (isNaN(monthlyPayment) || monthlyPayment <= 0) {
+                    showToast('請輸入大於 0 的每月還款金額', 'error');
+                    return;
+                }
+                if (isNaN(annualRate) || annualRate < 0) {
+                    showToast('請輸入有效的年利率 (0 以上)', 'error');
+                    return;
+                }
+
+                let principal = 0;
+                if (annualRate === 0) {
+                    principal = monthlyPayment * months;
+                } else {
+                    const r = (annualRate / 100) / 12;
+                    const factor = Math.pow(1 + r, months);
+                    principal = (monthlyPayment * (factor - 1)) / (r * factor);
+                }
+
+                const totalPayment = monthlyPayment * months;
+                const totalInterest = totalPayment - principal;
+
+                lastPrimaryNumericResult = principal;
+                resPrimaryLabel.textContent = '可貸總金額 (推算本金)';
+                resPrimaryValue.textContent = formatWan(principal);
+
+                resSub1Label.textContent = '每月還款';
+                resSub1Value.textContent = formatWan(monthlyPayment);
+                resSub2Label.textContent = '總支付利息';
+                resSub2Value.textContent = formatWan(totalInterest);
+                resSub3Label.textContent = '還款總金額';
+                resSub3Value.textContent = formatWan(totalPayment);
+            }
+
+            // 模式 3：已知本金、總共利息、月期數 -> 二分法數值逼近反推年利率
+            else if (currentFinanceMode === 'rate') {
+                const principal = parseFloat(document.getElementById('input-principal').value);
+                const totalInterest = parseFloat(document.getElementById('input-interest').value);
+
+                if (isNaN(principal) || principal <= 0) {
+                    showToast('請輸入大於 0 的貸款本金', 'error');
+                    return;
+                }
+                if (isNaN(totalInterest) || totalInterest < 0) {
+                    showToast('請輸入 0 以上的總支付利息', 'error');
+                    return;
+                }
+
+                const totalPayment = principal + totalInterest;
+                const targetMonthly = totalPayment / months;
+
+                let annualRate = 0;
+                if (totalInterest === 0) {
+                    annualRate = 0;
+                } else {
+                    // 使用二分搜尋法 (Binary Search) 精準求解月利率 r
+                    let low = 0;
+                    let high = 10; // 假設最高月利率 1000% (年利率 12000%)
+                    for (let i = 0; i < 100; i++) {
+                        const mid = (low + high) / 2;
+                        const factor = Math.pow(1 + mid, months);
+                        const calcMonthly = (principal * mid * factor) / (factor - 1);
+                        if (calcMonthly < targetMonthly) {
+                            low = mid;
+                        } else {
+                            high = mid;
+                        }
+                    }
+                    const monthlyRate = (low + high) / 2;
+                    annualRate = monthlyRate * 12 * 100;
+                }
+
+                lastPrimaryNumericResult = annualRate;
+                resPrimaryLabel.textContent = '推算年利率 (APR)';
+                resPrimaryValue.textContent = `${annualRate.toFixed(2)} %`;
+
+                resSub1Label.textContent = '每月平均還款';
+                resSub1Value.textContent = formatWan(targetMonthly);
+                resSub2Label.textContent = '貸款本金';
+                resSub2Value.textContent = formatWan(principal);
+                resSub3Label.textContent = '本利和總計';
+                resSub3Value.textContent = formatWan(totalPayment);
+            }
+        }
+
+        // 頁面載入後初始化預設計算結果
+        window.onload = function () {
+            updateYearHint();
+            calculateFinance();
+        };
+    </script>
+</body>
+</html>
